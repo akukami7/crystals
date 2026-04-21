@@ -51,50 +51,55 @@ export function buildUserPrompt({
   const tree = buildFileTree(files);
   const sections: string[] = [];
 
+  // Every fenced code block is pushed as a SINGLE section so that the
+  // surrounding `sections.join("\n\n")` doesn't insert blank lines inside
+  // the fence — that would corrupt the file's representation sent to the
+  // model (e.g. making every file appear to start with a blank line).
+  const fence = (hint: string, body: string): string =>
+    ["```" + hint, body, "```"].join("\n");
+
   sections.push("## Project file tree");
-  sections.push("```");
-  sections.push(renderAsciiTree(tree) || "(empty workspace)");
-  sections.push("```");
+  sections.push(fence("", renderAsciiTree(tree) || "(empty workspace)"));
 
   if (files.length > 0) {
     sections.push("## Project files");
     for (const file of files) {
       const { body, truncated } = truncateForPrompt(file.content);
-      sections.push(`### ${file.path}`);
-      sections.push("```" + languageHintForPrompt(file.path));
-      sections.push(body);
-      sections.push("```");
+      const parts = [
+        `### ${file.path}`,
+        fence(languageHintForPrompt(file.path), body),
+      ];
       if (truncated) {
-        sections.push(
+        parts.push(
           `_(file truncated to the first ${MAX_FILE_CHARACTERS} characters for this prompt)_`,
         );
       }
+      sections.push(parts.join("\n"));
     }
   }
 
   const active = files.find((file) => file.path === activeFile);
   if (active) {
-    sections.push("## ACTIVE FILE");
     sections.push(
-      `The user is currently focused on **${active.path}**. Its full contents are:`,
+      [
+        "## ACTIVE FILE",
+        `The user is currently focused on **${active.path}**. Its full contents are:`,
+        fence(languageHintForPrompt(active.path), active.content),
+      ].join("\n"),
     );
-    sections.push("```" + languageHintForPrompt(active.path));
-    sections.push(active.content);
-    sections.push("```");
   }
 
   if (selection && selection.trim().length > 0) {
-    sections.push("## Selected code");
     sections.push(
-      "The user has highlighted the following excerpt inside the active file:",
+      [
+        "## Selected code",
+        "The user has highlighted the following excerpt inside the active file:",
+        fence(languageHintForPrompt(active?.path ?? activeFile), selection),
+      ].join("\n"),
     );
-    sections.push("```" + languageHintForPrompt(active?.path ?? activeFile));
-    sections.push(selection);
-    sections.push("```");
   }
 
-  sections.push("## User message");
-  sections.push(message.trim());
+  sections.push(["## User message", message.trim()].join("\n"));
 
   return sections.join("\n\n");
 }

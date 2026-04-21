@@ -117,14 +117,12 @@ export const useFileStore = create<FileStore>((set, get) => ({
       const openTabs = state.openTabs.filter((tab) => tab !== normalized);
       let activeFile = state.activeFile;
       if (activeFile === normalized) {
-        // Prefer the tab to the right; otherwise fall back to the left neighbour
-        // or the first available file.
-        const fallback =
-          openTabs[index] ??
-          openTabs[index - 1] ??
-          openTabs[0] ??
-          state.files[0]?.path ??
-          "";
+        // Prefer the tab to the right; otherwise fall back to the left
+        // neighbour or the first remaining tab. When no tabs remain, leave
+        // `activeFile` empty so the editor shows its empty state — do NOT
+        // fall back to `state.files[0]?.path`, which would resurrect the
+        // just-closed file or jump to an unrelated file that isn't tabbed.
+        const fallback = openTabs[index] ?? openTabs[index - 1] ?? openTabs[0] ?? "";
         activeFile = fallback;
       }
       return {
