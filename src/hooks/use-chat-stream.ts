@@ -96,7 +96,14 @@ export function useChatStream(): {
       }
     } finally {
       useChatStore.getState().finishAssistantMessage(assistant.id);
-      useChatStore.getState().setStreaming(false, null);
+      // Only clear streaming state if this request's controller is still the
+      // active one. Otherwise an abort-then-resend (where the user cancels an
+      // in-flight stream and immediately fires a new one synchronously) would
+      // have its state wiped by the *previous* request's `finally`, leaving
+      // the new stream un-abortable.
+      if (useChatStore.getState().abortController === controller) {
+        useChatStore.getState().setStreaming(false, null);
+      }
     }
   }, []);
 
