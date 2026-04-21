@@ -16,13 +16,22 @@ export function ChatPanel(): JSX.Element {
   const clear = useChatStore((state) => state.clear);
   const { sendMessage, abort, isStreaming, error } = useChatStream();
 
-  const scrollRef = useRef<HTMLDivElement>(null);
+  // Sentinel node placed after the last message; scrolled into view whenever
+  // the messages array changes (new message added OR content appended during
+  // streaming). This works regardless of which ancestor is the scroll
+  // container — the browser walks upwards and scrolls the nearest one.
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // Derive a compact signature that changes on every token so scrollIntoView
+  // fires during streaming too, not just when a new message is pushed.
+  const lastMessage = messages[messages.length - 1];
+  const tailSignature = `${messages.length}:${lastMessage?.id ?? ""}:${
+    lastMessage?.content.length ?? 0
+  }`;
 
   useEffect(() => {
-    const node = scrollRef.current;
-    if (!node) return;
-    node.scrollTop = node.scrollHeight;
-  }, [messages]);
+    bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }, [tailSignature]);
 
   return (
     <div className="flex h-full flex-col border-l border-border bg-background">
@@ -44,17 +53,16 @@ export function ChatPanel(): JSX.Element {
         </Button>
       </div>
       <ScrollArea className="flex-1">
-        <div ref={scrollRef} className="h-full">
-          {messages.length === 0 ? (
-            <EmptyState />
-          ) : (
-            <div>
-              {messages.map((message) => (
-                <ChatMessage key={message.id} message={message} />
-              ))}
-            </div>
-          )}
-        </div>
+        {messages.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <div>
+            {messages.map((message) => (
+              <ChatMessage key={message.id} message={message} />
+            ))}
+            <div ref={bottomRef} aria-hidden />
+          </div>
+        )}
       </ScrollArea>
       {error && (
         <div className="border-t border-red-900/50 bg-red-950/40 px-4 py-2 text-xs text-red-200">
