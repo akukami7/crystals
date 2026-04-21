@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 220 13% 9%;
+    --foreground: 210 16% 94%;
+    --panel: 220 14% 11%;
+    --border: 220 10% 20%;
+    --muted: 220 12% 16%;
+    --muted-foreground: 220 10% 65%;
+    --accent: 220 14% 22%;
+    --accent-foreground: 210 16% 94%;
+    --primary: 212 95% 62%;
+    --primary-foreground: 220 30% 10%;
+    --ring: 212 95% 62%;
+    --radius: 6px;
+  }
+
+  html,
+  body,
+  #__next {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background: hsl(var(--primary) / 0.3);
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--border));
+    border-radius: 9999px;
+  }
+}
